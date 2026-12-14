@@ -126,7 +126,7 @@ impl Guard {
 }
 impl Drop for Guard {
     fn drop(&mut self) {
-        let _ = io::stdout().write_all(b"\x1b[?1000l\x1b[?1002l\x1b[?1003l\x1b[?1006l\x1b[?2026l\x1b[0m\x1b[?7h\x1b[0 q\x1b[?25h\x1b[23;0t\x1b[?1049l");
+        let _ = io::stdout().write_all(b"\x1b[?1000l\x1b[?1002l\x1b[?1003l\x1b[?1006l\x1b[?1004l\x1b[?2026l\x1b[0m\x1b[?7h\x1b[0 q\x1b[?25h\x1b[23;0t\x1b[?1049l");
         let _ = io::stdout().flush();
         // SAFETY: restore the saved terminal attributes.
         unsafe {
@@ -182,6 +182,23 @@ impl MouseGuard {
 impl Drop for MouseGuard {
     fn drop(&mut self) {
         let _ = io::stdout().write_all(b"\x1b[?1000l\x1b[?1002l\x1b[?1003l\x1b[?1006l");
+        let _ = io::stdout().flush();
+    }
+}
+
+/// Enables outer terminal focus reports (DECSET 1004) while attached.
+pub struct FocusGuard(());
+impl FocusGuard {
+    pub fn enter() -> io::Result<Self> {
+        let mut out = io::stdout().lock();
+        out.write_all(b"\x1b[?1004h")?;
+        out.flush()?;
+        Ok(Self(()))
+    }
+}
+impl Drop for FocusGuard {
+    fn drop(&mut self) {
+        let _ = io::stdout().write_all(b"\x1b[?1004l");
         let _ = io::stdout().flush();
     }
 }
